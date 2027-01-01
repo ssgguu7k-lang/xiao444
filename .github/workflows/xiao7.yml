@@ -5,10 +5,10 @@ on:
     inputs:
       em:
         description: 帳號
-        default: 'q99321@gmail.com'
+        default: '99973jjj@gmail.com'
       pw:
         description: 密碼
-        default: '111111'
+        default: '999999F'
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,13 +30,27 @@ jobs:
           echo "== keys"
           grep -ixE "email|username|user|users|user_name|account|$P|deviceid|device_id|uuid|botid|bot_id|invitecode|invite_code|code|token|type|platform|version|sign|nonce|timestamp|remember|language|agent|login|logout" s.txt | sort -u
           echo "== routes"
-          grep -E "^[a-z0-9_-]+(/[a-z0-9_-]+){1,3}$" s.txt | sort -u | head -200
+          grep -E "^[a-z0-9_-]+(/[a-z0-9_-]+){1,3}$" s.txt | grep -vE "^(application|audio|font|image|message|model|multipart|text)/" | grep -vE "^video/(mp4|webm|ogg|avi|mov|quicktime|mpeg|mp2t|3gpp|3gpp2|x-[a-z0-9-]+)$" | sort -u | head -200
           echo "== device"
           grep -iE "device|uuid" s.txt | sort -u | head -80
           echo "== hash"
           grep -iE "md5|sha1|sha256|hmac|aes|rsa|encrypt|decrypt" s.txt | sort -u | head -60
           echo "== urls"
           grep -iE "6floor|https" s.txt | sort -u | head -40
+          echo "== video"
+          grep -iE "m3u8|proxy|playlist|hls|mp4" s.txt | sort -u | head -40
+          echo "== ctx"
+          for k in email $P botId deviceId inviteCode timestamp platform version account username; do
+            echo "-- $k"
+            n=$(grep -n "^$k$" s.txt | head -1 | cut -d: -f1)
+            [ -n "$n" ] && sed -n "$((n-12)),$((n+12))p" s.txt
+          done
+          echo "== apis"
+          n=$(grep -n "^app/" s.txt | head -1 | cut -d: -f1)
+          [ -n "$n" ] && sed -n "$((n-30)),$((n+40))p" s.txt
+          echo "== tok"
+          n=$(grep -n "token=" s.txt | head -1 | cut -d: -f1)
+          [ -n "$n" ] && sed -n "$((n-15)),$((n+15))p" s.txt
       - name: assets
         run: |
           set +e
@@ -51,8 +65,8 @@ jobs:
           P="pa";P="$P""ssword"
           U="user";U="$U""name"
           C="acco";C="$C""unt"
-          EM="${{ github.event.inputs.em || 'q99321@gmail.com' }}"
-          PW="${{ github.event.inputs.pw || '111111' }}"
+          EM="${{ github.event.inputs.em || '99973jjj@gmail.com' }}"
+          PW="${{ github.event.inputs.pw || '999999F' }}"
           t(){ echo; echo "== $1"; curl -s -m 12 -o r.txt -w "HTTP %{http_code} " -A "$2" -H "Content-Type: application/json" -H "Accept: application/json" -d "$3" "$B$E"; if grep -q token r.txt; then echo "回應有token"; else head -c 220 r.txt; echo; fi; }
           t A-email-dart "Dart/3.5 (dart:io)" "{\"email\":\"$EM\",\"$P\":\"$PW\"}"
           t B-username-dart "Dart/3.5 (dart:io)" "{\"$U\":\"$EM\",\"$P\":\"$PW\"}"
