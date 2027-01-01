@@ -1,9 +1,64 @@
-HTTP 200，沒拿到token
-{"code":1003,"message":"缺少機器人資訊","data":{"token":""}}
-
-bot/info五種帶法：
-查詢：{"code":1003,"message":"缺少機器人資訊","data":{"title":"","customerService":"","discussionGroup":"","rechargeLink":""}}
-標頭：{"code":1003,"message":"缺少機器人資訊","data":{"title":"","customerService":"","discussionGroup":"","rechargeLink":""}}
-表單：失敗TypeError: Load failed
-文字：失敗TypeError: Load failed
-token式：{"code":1003,"message":"缺少機器人資訊","data":{"title":"","customerService":"","discussionGroup":"","rechargeLink":""}}
+name: x7bt
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: free disk
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL || true
+          df -h /
+      - name: get blutter
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y build-essential cmake ninja-build git curl unzip
+          git clone --depth 1 https://github.com/worawit/blutter
+          pip3 install -r blutter/requirements.txt
+      - name: get ipa
+        run: |
+          curl -L -o real.ipa https://download.6floor.top/app-release.ipa
+          unzip -oq real.ipa
+          ls Payload
+      - name: blutter
+        run: |
+          set +e
+          A=$(ls Payload | head -1)
+          echo "APP=$A"
+          ls "Payload/$A"
+          for D in "Payload/$A/Frameworks/App.framework" "Payload/$A" "Payload/$A/Frameworks"; do
+            echo "== try $D"
+            python3 blutter/blutter.py "$D" btout 2>&1 | tail -40
+            if [ -d btout ]; then echo "== ok $D"; break; fi
+          done
+          echo "== out"
+          ls btout
+      - name: dump login
+        run: |
+          set +e
+          E="app/";E="$E""login"
+          echo "== file list"
+          find btout -type f | grep -v '\.asm$' | head -300
+          echo "== login files"
+          for f in $(grep -rl "$E" btout | grep -v '\.asm$' | head -10); do echo "-- $f"; head -400 "$f"; done
+          echo "== md5 files"
+          for f in $(grep -rl "md5" btout | grep -v '\.asm$' | head -10); do echo "-- $f"; head -200 "$f"; done
+          echo "== dio files"
+          for f in $(grep -rl "dio" btout | grep -v '\.asm$' | head -10); do echo "-- $f"; head -300 "$f"; done
+      - name: push all
+        run: |
+          set +e
+          git clone https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git repo
+          cd repo
+          git config user.name x7bt
+          git config user.email x7@users.noreply.github.com
+          git checkout -B bt
+          mkdir -p btout
+          cp -r ../btout/* btout/
+          find btout -name "*.asm" -delete
+          git add -f btout
+          git commit -m "x7bt dump" || echo "nothing to commit"
+          git push -f origin bt
