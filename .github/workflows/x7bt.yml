@@ -34,13 +34,50 @@ jobs:
           A=$(ls Payload | head -1)
           echo "APP=$A"
           ls "Payload/$A"
-          for D in "Payload/$A/Frameworks/App.framework" "Payload/$A" "Payload/$A/Frameworks"; do
+          echo "== fw list"
+          ls -la "Payload/$A/Frameworks"
+          echo "== all framework dirs"
+          find "Payload/$A" -type d -name "*.framework"
+          echo "== big files"
+          find Payload -type f -size +5M | xargs ls -la
+          echo "== file types"
+          file "Payload/$A/Runner" "Payload/$A/hhhhsd.dylib" "Payload/$A/amazoncloud"
+          for D in "Payload/$A" "Payload/$A/Frameworks/App.framework" "Payload/$A/Frameworks"; do
             echo "== try $D"
             python3 "$BPY" "$D" btout 2>&1 | tail -40
             if [ -d btout ]; then echo "== ok $D"; break; fi
           done
+          if [ ! -d btout ]; then
+            AP=$(find Payload -type d -name "App.framework" | head -1)
+            FL=$(find Payload -type d -name "Flutter.framework" | head -1)
+            echo "AP=$AP"
+            echo "FL=$FL"
+            if [ -n "$AP" ]; then
+              mkdir -p btapp
+              cp -r "$AP" btapp/
+              if [ -n "$FL" ]; then cp -r "$FL" btapp/; fi
+              echo "== retry assembled"
+              python3 "$BPY" btapp/App.framework btout 2>&1 | tail -20
+              if [ ! -d btout ]; then python3 "$BPY" btapp btout 2>&1 | tail -20; fi
+            fi
+          fi
           echo "== out"
           ls btout
+          echo "== st"
+          ID=01a2d0ed-219b-709b-866b-a83115117848
+          echo "== local ipa"
+          find . -maxdepth 1 -name "*.ipa" -exec md5sum {} \;
+          curl -sL "https://www.swisstransfer.com/dl/$ID" -o st.html
+          echo "== page bytes"
+          wc -c st.html
+          echo "== ipa refs in page"
+          grep -oE '[^" ]*\.ipa[^" ]*' st.html | head -5
+          echo "== api tries"
+          for P in "api/dl/$ID" "api/downloads/$ID" "api/links/$ID" "api/d/$ID"; do
+            echo "-- $P"
+            curl -sL "https://www.swisstransfer.com/$P" | head -c 600
+            echo
+          done
       - name: dump login
         run: |
           set +e
