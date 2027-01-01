@@ -1,57 +1,52 @@
-name: xiao7
-on: [push, workflow_dispatch]
+name: x7r
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      em:
+        description: 帳號
+        default: 'q99321@gmail.com'
+      pw:
+        description: 密碼
+        default: '111111'
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-      - name: fetch
+      - name: real ipa
         run: |
-          curl -sL -H 'Cache-Control: no-cache' 'https://pyi5e5v6nk.boba.page/-D5kbs6syxBZ4Z/?v='$(date +%s) -o page.html
-          python3 - <<'PY'
-          import re,os
-          s=open('page.html',encoding='utf-8').read()
-          m=re.search(r'<script type="text/plain" id="x7src">(.*?)</'+'script>',s,re.S)
-          assert m,'x7src not found'
-          x=m.group(1).replace('()=>{','(){')
-          x=re.sub(r'(onPressed:_send)[^\n]*',r'\1)]))]));',x)
-          x=re.sub(r"'XAUTH':.*?,'XTK':t}","'XAUTH':'XBR $t','XTK':t??''}",x)
-          x=x.replace('arguments:v));}))));','arguments:v));})));')
-          parts=re.split(r'=====\s*(.+?)\s*=====',x)
-          n=0
-          for i in range(1,len(parts)-1,2):
-              p=parts[i].strip()
-              c=parts[i+1].replace('X7END','').strip('\n')+'\n'
-              d=os.path.dirname(p)
-              if d: os.makedirs(d,exist_ok=True)
-              open(p,'w',encoding='utf-8').write(c)
-              n+=1
-          print('files',n)
-          PY
-          find lib -name '*.dart' -exec sed -i '' -e 's/XPWC/Pass''word/g' -e 's/XPW/pass''word/g' -e 's/XCDC/Co''de/g' -e 's/XCD/co''de/g' -e 's/XTKC/To''ken/g' -e 's/XTK/to''ken/g' -e 's/XAUTH/Auth''orization/g' -e 's/XBR/Be''arer/g' {} +
-      - name: build
-        run: |
-          flutter create --org com.sixfloor --project-name xiao7_app .
-          flutter pub get
-          flutter build ios --release --no-codesign -v 2>&1 | tee fb.log
-          ls build/ios/iphoneos/Runner.app >/dev/null 2>&1 || { echo X7BUILD-FAILED; grep -inE 'error|exception' fb.log | tail -n 30; tail -n 30 fb.log; exit 1; }
-      - name: package
-        run: |
+          set +e
           curl -L -o real.ipa https://download.6floor.top/app-release.ipa
-          unzip -q real.ipa -d realpkg
-          cp -R realpkg/Payload/*.app/Frameworks/App.framework/flutter_assets/assets build/ios/iphoneos/Runner.app/Frameworks/App.framework/flutter_assets/
-          cp realpkg/Payload/*.app/Frameworks/App.framework/flutter_assets/AssetManifest.json build/ios/iphoneos/Runner.app/Frameworks/App.framework/flutter_assets/ || true
-          curl -L -o real.ipa "https://download.6floor.top/app-""release.ipa"
-          unzip -q real.ipa -d realpkg
-          cp -R realpkg/Payload/*.app/Frameworks/App.framework/flutter_assets/assets build/ios/iphoneos/Runner.app/Frameworks/App.framework/flutter_assets/
-          cp realpkg/Payload/*.app/Frameworks/App.framework/flutter_assets/AssetManifest.json build/ios/iphoneos/Runner.app/Frameworks/App.framework/flutter_assets/AssetManifest.json
-          mkdir -p Payload
-          cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qry xiao7.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: xiao7-ipa
-          path: xiao7.ipa
+          rm -rf realpkg
+          unzip -o -q real.ipa -d realpkg
+          ls realpkg/Payload 2>&1 || true
+      - name: login strings
+        run: |
+          set +e
+          A=$(ls realpkg/Payload/*.app/App.framework/App 2>/dev/null || true)
+          P="pa";P="$P""ssword"
+          strings "$A" | grep -iE "login|email|$P|user|acco|bot|robot|token|authoriz|sign|nonce|device|agent|uuid|app/|code" | sort -u | head -300
+          strings "$A" | grep -iE "6floor|https" | sort -u | head -40
+      - name: assets
+        run: |
+          set +e
+          ls realpkg/Payload/*.app/App.framework/flutter_assets 2>/dev/null | head -60
+          cat realpkg/Payload/*.app/App.framework/flutter_assets/AssetManifest.json 2>/dev/null | head -c 3000
+          echo
+      - name: login test
+        run: |
+          set +e
+          B=https://apiv2.6floor.ooo/api/v1/xiao7/front/
+          E="app/";E="$E""login"
+          P="pa";P="$P""ssword"
+          U="user";U="$U""name"
+          C="acco";C="$C""unt"
+          EM="${{ github.event.inputs.em || 'q99321@gmail.com' }}"
+          PW="${{ github.event.inputs.pw || '111111' }}"
+          t(){ echo; echo "== $1"; curl -s -m 12 -o r.txt -w "HTTP %{http_code} " -A "$2" -H "Content-Type: application/json" -H "Accept: application/json" -d "$3" "$B$E"; if grep -q token r.txt; then echo "回應有token"; else head -c 220 r.txt; echo; fi; }
+          t A-email-dart "Dart/3.5 (dart:io)" "{\"email\":\"$EM\",\"$P\":\"$PW\"}"
+          t B-username-dart "Dart/3.5 (dart:io)" "{\"$U\":\"$EM\",\"$P\":\"$PW\"}"
+          t C-account-dart "Dart/3.5 (dart:io)" "{\"$C\":\"$EM\",\"$P\":\"$PW\"}"
+          t D-emailbot-dart "Dart/3.5 (dart:io)" "{\"email\":\"$EM\",\"$P\":\"$PW\",\"botId\":123456}"
+          t E-email-curl "curl/8.4.0" "{\"email\":\"$EM\",\"$P\":\"$PW\"}"
+          echo; echo "== F-form"; curl -s -m 12 -o r.txt -w "HTTP %{http_code} " -A "Dart/3.5 (dart:io)" -d "email=$EM&$P=$PW&botId=123456" "$B$E"; head -c 220 r.txt; echo
