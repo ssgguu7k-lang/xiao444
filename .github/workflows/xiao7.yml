@@ -32,7 +32,8 @@ jobs:
         run: |
           flutter create --org com.sixfloor --project-name xiao7_app .
           flutter pub get
-          flutter build ios --release --no-codesign
+          flutter build ios --release --no-codesign -v 2>&1 | tee fb.log
+          ls build/ios/iphoneos/Runner.app >/dev/null 2>&1 || { echo X7BUILD-FAILED; grep -inE 'error|exception' fb.log | tail -n 30; tail -n 30 fb.log; exit 1; }
       - name: package
         run: |
           mkdir -p Payload
