@@ -26,26 +26,13 @@ run: |
 touch version.txt sections.txt
 if [ -d /tmp/x7 ]; then
 /usr/libexec/PlistBuddy -c 'Print:CFBundleShortVersionString' /tmp/x7/Payload/Runner.app/Info.plist >> version.txt 2>&1 || true
-/usr/libexec/PlistBuddy -c 'Print:CFBundleVersion' /tmp/x7/Payload/Runner.app/Info.plist >> version.txt 2>&1 || true
 objdump --macho --section-headers /tmp/x7/Payload/Runner.app/Frameworks/App.framework/App > sections.txt 2>&1 || true
 fi
 - name: disasm
 run: |
 if [ -d /tmp/x7 ]; then
-objdump --macho --disassemble /tmp/x7/Payload/Runner.app/Frameworks/App.framework/App > /tmp/disasm.txt 2>&1 || llvm-objdump --macho --disassemble /tmp/x7/Payload/Runner.app/Frameworks/App.framework/App > /tmp/disasm.txt 2>&1 || echo DISASM_FAILED
-fi
-if [ -f /tmp/disasm.txt ] && [! -s /tmp/disasm.txt ]; then
-rm -f /tmp/disasm.txt
-fi
-- name: scan
-run: |
-if [! -f /tmp/disasm.txt ]; then
-for f in da_*.txt [0-9][0-9].txt; do
-if [ -f "$f" ]; then
-cat "$f"
-fi
-done > /tmp/disasm.txt
-if [ -f /tmp/disasm.txt ] && [! -s /tmp/disasm.txt ]; then
+objdump --macho --disassemble /tmp/x7/Payload/Runner.app/Frameworks/App.framework/App > /tmp/disasm.txt 2>&1 || true
+if [! -s /tmp/disasm.txt ]; then
 rm -f /tmp/disasm.txt
 fi
 fi
@@ -76,10 +63,9 @@ used[j] = True
 printing = False
 for i, l in enumerate(lines):
 if used[i] and not printing:
-print('========')
+print('===== ' + lines[i].strip().split(':')[0])
 printing = True
-if printing and not used[i]:
-print('--------')
+if not used[i]:
 printing = False
 if used[i]:
 print(l)
