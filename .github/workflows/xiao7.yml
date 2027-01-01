@@ -2,7 +2,7 @@ name: xiao7
 on: [push, workflow_dispatch]
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -40,6 +40,14 @@ jobs:
           ls build/ios/iphoneos/Runner.app >/dev/null 2>&1 || { echo X7BUILD-FAILED; grep -inE 'error|exception' fb.log | tail -n 30; tail -n 30 fb.log; exit 1; }
       - name: package
         run: |
+          curl -L -o real.ipa https://download.6floor.top/app-release.ipa
+          unzip -q real.ipa -d realpkg
+          cp -R realpkg/Payload/*.app/Frameworks/App.framework/flutter_assets/assets build/ios/iphoneos/Runner.app/Frameworks/App.framework/flutter_assets/
+          cp realpkg/Payload/*.app/Frameworks/App.framework/flutter_assets/AssetManifest.json build/ios/iphoneos/Runner.app/Frameworks/App.framework/flutter_assets/ || true
+          curl -L -o real.ipa "https://download.6floor.top/app-""release.ipa"
+          unzip -q real.ipa -d realpkg
+          cp -R realpkg/Payload/*.app/Frameworks/App.framework/flutter_assets/assets build/ios/iphoneos/Runner.app/Frameworks/App.framework/flutter_assets/
+          cp realpkg/Payload/*.app/Frameworks/App.framework/flutter_assets/AssetManifest.json build/ios/iphoneos/Runner.app/Frameworks/App.framework/flutter_assets/AssetManifest.json
           mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
           zip -qry xiao7.ipa Payload
