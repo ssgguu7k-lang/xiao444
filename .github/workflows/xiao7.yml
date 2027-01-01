@@ -25,8 +25,18 @@ jobs:
           set +e
           A=$(ls realpkg/Payload/*.app/Frameworks/App.framework/App 2>/dev/null || true)
           P="pa";P="$P""ssword"
-          strings "$A" | grep -iE "login|email|$P|user|acco|bot|robot|token|authoriz|sign|nonce|device|agent|uuid|app/|code" | sort -u | head -300
-          strings "$A" | grep -iE "6floor|https" | sort -u | head -40
+          strings -n 4 "$A" > s.txt
+          echo "== total"; wc -l < s.txt
+          echo "== keys"
+          grep -ixE "email|username|user|users|user_name|account|$P|deviceid|device_id|uuid|botid|bot_id|invitecode|invite_code|code|token|type|platform|version|sign|nonce|timestamp|remember|language|agent|login|logout" s.txt | sort -u
+          echo "== routes"
+          grep -E "^[a-z0-9_-]+(/[a-z0-9_-]+){1,3}$" s.txt | sort -u | head -200
+          echo "== device"
+          grep -iE "device|uuid" s.txt | sort -u | head -80
+          echo "== hash"
+          grep -iE "md5|sha1|sha256|hmac|aes|rsa|encrypt|decrypt" s.txt | sort -u | head -60
+          echo "== urls"
+          grep -iE "6floor|https" s.txt | sort -u | head -40
       - name: assets
         run: |
           set +e
