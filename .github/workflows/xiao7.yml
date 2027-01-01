@@ -16,7 +16,10 @@ jobs:
           s=open('page.html',encoding='utf-8').read()
           m=re.search(r'<script type="text/plain" id="x7src">(.*?)</'+'script>',s,re.S)
           assert m,'x7src not found'
-          parts=re.split(r'=====\s*(.+?)\s*=====',m.group(1))
+          x=m.group(1).replace('()=>{','(){')
+          x=re.sub(r'(onPressed:_send)[^\n]*',r'\1)]))]));',x)
+          x=re.sub(r"'XAUTH':.*?,'XTK':t}","'XAUTH':'XBR $t','XTK':t??''}",x)
+          parts=re.split(r'=====\s*(.+?)\s*=====',x)
           n=0
           for i in range(1,len(parts)-1,2):
               p=parts[i].strip()
