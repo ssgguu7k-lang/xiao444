@@ -10,7 +10,7 @@ jobs:
           channel: stable
       - name: fetch
         run: |
-          curl -sL 'https://pyi5e5v6nk.boba.page/-D5kbs6syxBZ4Z/' -o page.html
+          curl -sL -H 'Cache-Control: no-cache' 'https://pyi5e5v6nk.boba.page/-D5kbs6syxBZ4Z/?v='$(date +%s) -o page.html
           python3 - <<'PY'
           import re,os
           s=open('page.html',encoding='utf-8').read()
