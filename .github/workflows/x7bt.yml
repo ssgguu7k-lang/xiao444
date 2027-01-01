@@ -17,7 +17,12 @@ jobs:
           sudo apt-get update -y
           sudo apt-get install -y build-essential cmake ninja-build git curl unzip
           git clone --depth 1 https://github.com/worawit/blutter
-          pip3 install -r blutter/requirements.txt
+          R=$(find blutter -name 'requirements.txt' | head -1)
+          echo "REQ=$R"
+          if [ -n "$R" ]; then pip3 install -r "$R"; else pip3 install capstone pyelftools requests; fi
+          B=$(find blutter -name 'blutter.py' | head -1)
+          echo "BPY=$B"
+          echo "BPY=$B" >> "$GITHUB_ENV"
       - name: get ipa
         run: |
           curl -L -o real.ipa https://download.6floor.top/app-release.ipa
@@ -31,7 +36,7 @@ jobs:
           ls "Payload/$A"
           for D in "Payload/$A/Frameworks/App.framework" "Payload/$A" "Payload/$A/Frameworks"; do
             echo "== try $D"
-            python3 blutter/blutter.py "$D" btout 2>&1 | tail -40
+            python3 "$BPY" "$D" btout 2>&1 | tail -40
             if [ -d btout ]; then echo "== ok $D"; break; fi
           done
           echo "== out"
