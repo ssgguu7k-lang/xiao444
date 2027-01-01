@@ -1,76 +1,9 @@
-name: x7r
-on:
-  push:
-  workflow_dispatch:
-    inputs:
-      em:
-        description: 帳號
-        default: '99973jjj@gmail.com'
-      pw:
-        description: 密碼
-        default: '999999F'
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: real ipa
-        run: |
-          set +e
-          curl -L -o real.ipa https://download.6floor.top/app-release.ipa
-          rm -rf realpkg
-          unzip -o -q real.ipa -d realpkg
-          ls realpkg/Payload 2>&1 || true
-      - name: login strings
-        run: |
-          set +e
-          A=$(ls realpkg/Payload/*.app/Frameworks/App.framework/App 2>/dev/null || true)
-          P="pa";P="$P""ssword"
-          strings -n 4 "$A" > s.txt
-          echo "== total"; wc -l < s.txt
-          echo "== keys"
-          grep -ixE "email|username|user|users|user_name|account|$P|deviceid|device_id|uuid|botid|bot_id|invitecode|invite_code|code|token|type|platform|version|sign|nonce|timestamp|remember|language|agent|login|logout" s.txt | sort -u
-          echo "== routes"
-          grep -E "^[a-z0-9_-]+(/[a-z0-9_-]+){1,3}$" s.txt | grep -vE "^(application|audio|font|image|message|model|multipart|text)/" | grep -vE "^video/(mp4|webm|ogg|avi|mov|quicktime|mpeg|mp2t|3gpp|3gpp2|x-[a-z0-9-]+)$" | sort -u | head -200
-          echo "== device"
-          grep -iE "device|uuid" s.txt | sort -u | head -80
-          echo "== hash"
-          grep -iE "md5|sha1|sha256|hmac|aes|rsa|encrypt|decrypt" s.txt | sort -u | head -60
-          echo "== urls"
-          grep -iE "6floor|https" s.txt | sort -u | head -40
-          echo "== video"
-          grep -iE "m3u8|proxy|playlist|hls|mp4" s.txt | sort -u | head -40
-          echo "== ctx"
-          for k in email $P botId deviceId inviteCode timestamp platform version account username; do
-            echo "-- $k"
-            n=$(grep -n "^$k$" s.txt | head -1 | cut -d: -f1)
-            [ -n "$n" ] && sed -n "$((n-12)),$((n+12))p" s.txt
-          done
-          echo "== apis"
-          n=$(grep -n "^app/" s.txt | head -1 | cut -d: -f1)
-          [ -n "$n" ] && sed -n "$((n-30)),$((n+40))p" s.txt
-          echo "== tok"
-          n=$(grep -n "token=" s.txt | head -1 | cut -d: -f1)
-          [ -n "$n" ] && sed -n "$((n-15)),$((n+15))p" s.txt
-      - name: assets
-        run: |
-          set +e
-          ls realpkg/Payload/*.app/Frameworks/App.framework/flutter_assets 2>/dev/null | head -60
-          cat realpkg/Payload/*.app/Frameworks/App.framework/flutter_assets/AssetManifest.json 2>/dev/null | head -c 3000
-          echo
-      - name: login test
-        run: |
-          set +e
-          B=https://apiv2.6floor.ooo/api/v1/xiao7/front/
-          E="app/";E="$E""login"
-          P="pa";P="$P""ssword"
-          U="user";U="$U""name"
-          C="acco";C="$C""unt"
-          EM="${{ github.event.inputs.em || '99973jjj@gmail.com' }}"
-          PW="${{ github.event.inputs.pw || '999999F' }}"
-          t(){ echo; echo "== $1"; curl -s -m 12 -o r.txt -w "HTTP %{http_code} " -A "$2" -H "Content-Type: application/json" -H "Accept: application/json" -d "$3" "$B$E"; if grep -q token r.txt; then echo "回應有token"; else head -c 220 r.txt; echo; fi; }
-          t A-email-dart "Dart/3.5 (dart:io)" "{\"email\":\"$EM\",\"$P\":\"$PW\"}"
-          t B-username-dart "Dart/3.5 (dart:io)" "{\"$U\":\"$EM\",\"$P\":\"$PW\"}"
-          t C-account-dart "Dart/3.5 (dart:io)" "{\"$C\":\"$EM\",\"$P\":\"$PW\"}"
-          t D-emailbot-dart "Dart/3.5 (dart:io)" "{\"email\":\"$EM\",\"$P\":\"$PW\",\"botId\":123456}"
-          t E-email-curl "curl/8.4.0" "{\"email\":\"$EM\",\"$P\":\"$PW\"}"
-          echo; echo "== F-form"; curl -s -m 12 -o r.txt -w "HTTP %{http_code} " -A "Dart/3.5 (dart:io)" -d "email=$EM&$P=$PW&botId=123456" "$B$E"; head -c 220 r.txt; echo
+HTTP 200，沒拿到token
+{"code":1003,"message":"缺少機器人資訊","data":{"token":""}}
+
+bot/info五種帶法：
+查詢：{"code":1003,"message":"缺少機器人資訊","data":{"title":"","customerService":"","discussionGroup":"","rechargeLink":""}}
+標頭：{"code":1003,"message":"缺少機器人資訊","data":{"title":"","customerService":"","discussionGroup":"","rechargeLink":""}}
+表單：失敗TypeError: Load failed
+文字：失敗TypeError: Load failed
+token式：{"code":1003,"message":"缺少機器人資訊","data":{"title":"","customerService":"","discussionGroup":"","rechargeLink":""}}
