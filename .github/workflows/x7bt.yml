@@ -61,4 +61,3 @@ jobs:
           find btout -name "*.asm" -delete
           git add -f btout
           git commit -m "x7bt dump" || echo "nothing to commit"
-          git push -f origin bt
